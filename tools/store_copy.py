@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Derive the store body from README.md (**not stored in the repo**).
+"""Derive the store body from README_EN.md (**not stored in the repo**).
 
 Same rule as the rest of the E33EPUS project group: the store page is edited in the
 platform's own editor, so a committed "description document" would silently drift from
 what is actually live. The repository README is the one description you already keep
 current, so the store body is a derived view: printed on demand, pasted, never committed.
 
-    README.md  --(this script)-->  Modrinth body  (English Markdown)
-                                    CurseForge body (byte-identical, pasted by hand)
+    README_EN.md  --(this script)-->  Modrinth body (English Markdown)
+                                       CurseForge body (byte-identical, pasted by hand)
 
 Usage:
     python tools/store_copy.py --platform modrinth
@@ -26,9 +26,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-README = ROOT / "README.md"
+README = ROOT / "README_EN.md"
 
-# README section name -> store section name. Every name here MUST exist in README.md,
+# README section name -> store section name. Every name here MUST exist in README_EN.md,
 # otherwise this fails loudly: a renamed README heading would otherwise drop a section
 # from the store body without anyone noticing.
 MAP = [
@@ -38,13 +38,12 @@ MAP = [
     ("Configuration", "Configuration"),
     ("Known limitations", "Known Limitations"),
     ("FAQ", "FAQ"),
+    ("Credits", "Credits"),
 ]
 FEEDBACK_TITLE = "Feedback"
 
-# The Modrinth/CurseForge gallery cover. Set to a user-uploaded attachment URL (not a
-# raw.githubusercontent.com URL, which does not load) once a cover exists; empty = no
-# header image is emitted and the platform's own project icon is used.
-BANNER_URL = ""
+# The existing CurseForge banner is also used on Modrinth.
+BANNER_URL = "https://media.forgecdn.net/attachments/description/null/description_4e106d4d-9c97-43a8-961f-26a636569c86.jpg"
 
 HEADING = re.compile(r"^##\s+(.+?)\s*$")
 TAGLINE = re.compile(r"<em>(.+?)</em>")
@@ -68,11 +67,13 @@ def read_properties(path: Path) -> dict[str, str]:
 def readme_sections() -> tuple[str, dict[str, list[list[str]]]]:
     """Return (tagline, {section title: [block, ...]}); blocks keep list/table/paragraph shape."""
     if not README.is_file():
-        raise SystemExit("README.md not found")
+        raise SystemExit(f"{README.name} not found")
 
     text = README.read_text(encoding="utf-8")
     match = TAGLINE.search(text)
-    tagline = match.group(1).strip() if match else ""
+    if not match:
+        raise SystemExit(f"{README.name} has no <em> tagline")
+    tagline = match.group(1).strip()
 
     sections: dict[str, list[list[str]]] = {}
     title: str | None = None
@@ -111,7 +112,7 @@ def readme_sections() -> tuple[str, dict[str, list[list[str]]]]:
     return tagline, sections
 
 
-def header_block() -> list[str]:
+def header_block(tagline: str) -> list[str]:
     """Cover + name + badges, all generated so they cannot go stale by hand."""
     root = read_properties(ROOT / "gradle.properties")
     name = root.get("mod_name", "")
@@ -135,13 +136,13 @@ def header_block() -> list[str]:
     out: list[str] = []
     if BANNER_URL:
         out += [f"![{name}]({BANNER_URL})", ""]
-    out += [f"# {name}", ""]
+    out += [f"# {name}", "", f"_{tagline}_", ""]
     out += [
         " ".join([
             badge("Minecraft", mc, "green"),
             badge("Loaders", loaders, "red"),
-            badge("Side", "Client", "blue"),
-            badge("Java", java + "+", "yellow"),
+            badge("Side", "Client / optional server", "blue"),
+            badge("Java", java, "yellow"),
             f"![Version](https://img.shields.io/github/v/release/{slug}?sort=semver)",
             badge("License", license_name, "brightgreen"),
         ]),
@@ -158,13 +159,13 @@ def render(platform: str) -> str:
     for readme_title, store_title in MAP:
         if readme_title not in sections:
             raise SystemExit(
-                f"README.md has no '{readme_title}' section — update MAP in tools/store_copy.py "
+                f"{README.name} has no '{readme_title}' section — update MAP in tools/store_copy.py "
                 f"when a README heading is renamed (otherwise the store body silently loses a section)")
         picked.append((store_title, sections[readme_title]))
-    picked.append((FEEDBACK_TITLE, [[issues]]))
+    picked.append((FEEDBACK_TITLE, [[f"Found an issue? [Report it on GitHub]({issues})."]]))
 
-    out: list[str] = header_block()
-    out += ["", f"_{tagline}_", ""]
+    out = header_block(tagline)
+    out.append("")
     for title, blocks in picked:
         out += [f"## {title}", ""]
         for block in blocks:
