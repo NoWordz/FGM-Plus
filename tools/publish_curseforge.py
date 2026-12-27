@@ -232,7 +232,7 @@ def save_receipt(receipt, submitted):
         update.replace(receipt)
 
 
-def publish(plans, token, wait_seconds, receipt):
+def publish(plans, token, wait_seconds, receipt, dry_run=False):
     submitted = json.loads(receipt.read_text(encoding="utf-8")) if receipt and receipt.exists() else {}
     save_receipt(receipt, submitted)
     types = fetch_json(f"{AUTHOR_API}/game/version-types", token)
@@ -266,6 +266,10 @@ def publish(plans, token, wait_seconds, receipt):
                 del body["relations"]
             prepared.append((asset, path, digest, payload, project, body))
 
+    if dry_run:
+        report(f"Validated {len(plans)} targets. No files submitted.")
+        return
+
     for asset, path, digest, payload, project, body in prepared:
         key = f"{project}/{path.name}"
         submitted[key] = {"id": None, "sha256": digest}
@@ -294,7 +298,7 @@ def publish(plans, token, wait_seconds, receipt):
             if record is None:
                 remaining.append((asset, path, digest, payload, project, file_id))
             else:
-                check_public_file(project, path, digest, payload, record, check_bytes=False)
+                check_public_file(project, path, digest, payload, record, check_bytes=True)
                 report(f"- Public and metadata verified: {file_link(asset, file_id)}")
         pending = remaining
         delay = min(15, deadline - monotonic())
@@ -304,14 +308,14 @@ def publish(plans, token, wait_seconds, receipt):
     for asset, _, _, _, _, file_id in pending:
         report(f"- Awaiting public visibility: {file_link(asset, file_id)}")
     if pending:
+        print(f"::warning::{len(pending)} submissions awaiting approval, public verification pending")
         report("\nCheck the listed file IDs for approval. Re-run this same workflow run to recheck submissions.")
 
 
 if __name__ == "__main__":
     with TemporaryDirectory() as directory:
         batch = list(plans(os.environ["TAG"], os.getenv("TARGET") or "all", Path(directory)))
-        if os.environ["DRY_RUN"] == "false":
-            token = os.environ["CURSEFORGE_TOKEN"]
-            if not token:
-                raise ValueError("Missing CURSEFORGE_TOKEN")
-            publish(batch, token, 45, Path(os.environ["RECEIPT"]))
+        token = os.environ["CURSEFORGE_TOKEN"]
+        if not token:
+            raise ValueError("Missing CURSEFORGE_TOKEN")
+        publish(batch, token, 45, Path(os.environ["RECEIPT"]), os.environ["DRY_RUN"] != "false")
