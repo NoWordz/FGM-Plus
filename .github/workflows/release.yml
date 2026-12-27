@@ -16,6 +16,7 @@ jobs:
       - id: plan
         run: |
           python tools/verify_targets.py
+          python tools/test_publish_curseforge.py
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then test "v$(sed -n 's/^mod_version=//p' gradle.properties)" = "$GITHUB_REF_NAME"; fi
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
@@ -40,11 +41,18 @@ jobs:
           gradle-version: ${{ matrix.key == '1.20.1-forge' && '8.8' || '' }}
       - working-directory: platforms/${{ matrix.key }}
         run: |
+          command=(bash gradlew)
           if [[ "${{ matrix.key }}" == 1.20.1-forge ]]; then
-            gradle build --no-daemon
+            command=(gradle)
           else
             sed -i 's|mirrors.cloud.tencent.com/gradle/|services.gradle.org/distributions/|' gradle/wrapper/gradle-wrapper.properties
-            bash gradlew build --no-daemon
+          fi
+          set -o pipefail
+          if ! "${command[@]}" build --no-daemon 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+            grep -q 'status code 429' "$RUNNER_TEMP/build.log" || exit 1
+            echo "::warning::Dependency download rate limited. Retrying once after 60 seconds."
+            sleep 60
+            "${command[@]}" build --no-daemon
           fi
       - uses: actions/upload-artifact@v7
         with:

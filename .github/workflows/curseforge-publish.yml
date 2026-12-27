@@ -43,7 +43,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Locate the latest receipt for this tag
-        if: inputs.dry_run == false
         id: previous
         env:
           GH_TOKEN: ${{ github.token }}
