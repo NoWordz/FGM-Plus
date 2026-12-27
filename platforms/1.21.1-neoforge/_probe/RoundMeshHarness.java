@@ -22,7 +22,7 @@ public class RoundMeshHarness {
     }
 
     static int expectedQuads(WildfireModelRenderer.ModelBox box) {
-        int total = 0;
+        int total = 20; // 4x5 rear cap
         for(WildfireModelRenderer.TexturedQuad src : box.quads) {
             if(src == null) continue;
             WildfireModelRenderer.PositionTextureVertex[] v = src.vertexPositions;

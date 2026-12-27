@@ -132,12 +132,13 @@ public final class RoundBreastMesh {
         for(WildfireModelRenderer.TexturedQuad src : box.quads) {
             if(src == null) continue;
             WildfireModelRenderer.PositionTextureVertex[] v = src.vertexPositions;
-            totalQuads += segments(edgeLength(v[0], v[1])) * segments(edgeLength(v[0], v[3]));
+            totalQuads += (src.normal.z < 0 ? 2 : 1) * segments(edgeLength(v[0], v[1])) * segments(edgeLength(v[0], v[3]));
         }
         float[] out = new float[totalQuads * 4 * 8];
         int quad = 0;
         for(WildfireModelRenderer.TexturedQuad src : box.quads) {
             if(src == null) continue;
+            int first = quad;
             WildfireModelRenderer.PositionTextureVertex[] c = src.vertexPositions;
             //segment count follows the face's pixel size along each edge, capped so a
             //pathologically large box cannot blow up the vertex count
@@ -171,6 +172,7 @@ public final class RoundBreastMesh {
                     quad++;
                 }
             }
+            if(src.normal.z < 0) quad = RearFace.append(out, first, quad, cz);
         }
         return new RoundBreastMesh(out, quad, roundness);
     }

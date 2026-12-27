@@ -23,8 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class WildfireSyncClientMixin {
 
 	@Inject(method = "sendToServer(Lnet/minecraft/network/Connection;Lcom/wildfire/common/entities/avatars/AbstractAvatarConfigHolder;)Z",
-			at = @At("TAIL"), require = 1, remap = false)
+			at = @At("RETURN"), require = 1, remap = false)
 	private static void fp$sendShape(Connection connection, AbstractAvatarConfigHolder config, CallbackInfoReturnable<Boolean> cir) {
+		// The successful send returns before the final false branch.
 		if(Boolean.TRUE.equals(cir.getReturnValue()) && config instanceof PlayerConfigHolder) {
 			ShapeSyncPayload.sendToServer(config.uuid);
 		}

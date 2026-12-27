@@ -17,6 +17,8 @@
 		"AgeableListModelAccessor",
 		"BaseWildfireScreenAccessor",
 		"GenderHurtSoundMixin",
+		"ArmorFitMixin",
+		"ArmorUvMixin",
 		"GenderLayerMixin",
 		"PackRepositoryMixin",
 		"WardrobeBrowserScreenMixin",

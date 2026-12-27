@@ -7,7 +7,7 @@ import com.wildfire.main.GenderPlayer;
 import com.wildfire.main.WildfireGender;
 import com.wildfire.render.GenderLayer;
 import com.wildfire.render.WildfireModelRenderer;
-import io.github.e33epus.fgmplus.render.RoundBreastMesh;
+import io.github.e33epus.fgmplus.render.ShapeBoxRenderer;
 import io.github.e33epus.fgmplus.shape.ShapeData;
 import io.github.e33epus.fgmplus.shape.ShapeHolder;
 import io.github.e33epus.fgmplus.shape.ShapeRenderState;
@@ -17,10 +17,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -224,7 +222,7 @@ public abstract class GenderLayerMixin {
      * front fit while its back corner can never cross the torso back.
      *
      * <p>When the capture window carries a nonzero roundness, the flat quads are
-     * replaced outright by {@link RoundBreastMesh}'s superellipsoid mesh (same
+     * replaced outright by {@link ShapeBoxRenderer}'s superellipsoid mesh (same
      * subdivision for every pass, so skin/jacket/armor morph together); the
      * back-flatten clamp then applies to the mesh vertices exactly as to box
      * vertices. Roundness 0 skips this branch entirely — the flat path below is
@@ -245,73 +243,8 @@ public abstract class GenderLayerMixin {
         if (bodyView == null || bodyInv == null) {
             return; //outside the capture window or degenerate pose -> original render
         }
-        Matrix4f pose = matrixStack.last().pose();
-        Matrix3f normalMat = matrixStack.last().normal();
-        //Outer layers (jacket-wear, armor) clamp a hair OUTSIDE the body plane so
-        //the back faces of layers drawn later win the depth compare cleanly instead
-        //of z-fighting with the breast body when everything is flattened onto one
-        //plane (extreme scaleZ). Draw order is body -> wear -> armor, so layer
-        //index 0 keeps the base plane and later layers step outward.
-        float planeZ = fp$boxIndex++ == 0 ? fp$CLAMP_BACK_Z : fp$CLAMP_BACK_Z + 0.003F;
-        //Constant per call: the view-space direction of the body-z axis (the pull
-        //direction). Using the un-normalized linear part keeps everything affine
-        //and scale-consistent: p' = p + (0,0,Δ) maps back to q' = q + R·(0,0,Δ)
-        Vector3f pullDir = bodyView.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
-        if (fp$roundness > 0.0F) {
-            //Shape Studio roundness: emit the superellipsoid mesh instead of the flat
-            //box quads. Same back-flatten clamp applies afterwards — from here on a
-            //mesh vertex is just another local-space point like a box vertex
-            RoundBreastMesh mesh = RoundBreastMesh.of(model, fp$roundness, fp$cleavage);
-            float[] d = mesh.data;
-            for (int quad = 0; quad < mesh.quadCount; quad++) {
-                for (int v = 0; v < 4; v++) {
-                    int o = quad * 32 + v * 8;
-                    Vector3f view = pose.transformPosition(new Vector3f(d[o], d[o + 1], d[o + 2]));
-                    Vector3f body = bodyInv.transformPosition(new Vector3f(view));
-                    if (body.z > planeZ) {
-                        float depth = body.z - planeZ;
-                        view.x -= pullDir.x * depth;
-                        view.y -= pullDir.y * depth;
-                        view.z -= pullDir.z * depth;
-                    }
-                    Vector3f normal = new Vector3f(d[o + 3], d[o + 4], d[o + 5]).mul(normalMat);
-                    bufferIn.vertex(view.x, view.y, view.z);
-                    bufferIn.color(red, green, blue, alpha);
-                    bufferIn.uv(d[o + 6], d[o + 7]);
-                    bufferIn.overlayCoords(packedOverlayIn);
-                    bufferIn.uv2(packedLightIn);
-                    bufferIn.normal(normal.x(), normal.y(), normal.z());
-                    bufferIn.endVertex();
-                }
-            }
-            ci.cancel();
-            return;
-        }
-        for (WildfireModelRenderer.TexturedQuad quad : model.quads) {
-            Vector3f normal = new Vector3f(quad.normal.getX(), quad.normal.getY(), quad.normal.getZ());
-            normal.mul(normalMat);
-            WildfireModelRenderer.PositionTextureVertex[] verts = quad.vertexPositions;
-            for (WildfireModelRenderer.PositionTextureVertex vertex : verts) {
-                float lx = vertex.x() / 16.0F;
-                float ly = vertex.y() / 16.0F;
-                float lz = vertex.z() / 16.0F;
-                Vector3f view = pose.transformPosition(new Vector3f(lx, ly, lz));
-                Vector3f body = bodyInv.transformPosition(new Vector3f(view));
-                if (body.z > planeZ) {
-                    float d = body.z - planeZ;
-                    view.x -= pullDir.x * d;
-                    view.y -= pullDir.y * d;
-                    view.z -= pullDir.z * d;
-                }
-                bufferIn.vertex(view.x, view.y, view.z);
-                bufferIn.color(red, green, blue, alpha);
-                bufferIn.uv(vertex.texturePositionX(), vertex.texturePositionY());
-                bufferIn.overlayCoords(packedOverlayIn);
-                bufferIn.uv2(packedLightIn);
-                bufferIn.normal(normal.x(), normal.y(), normal.z());
-                bufferIn.endVertex();
-            }
-        }
+        ShapeBoxRenderer.draw(model, matrixStack, bufferIn, packedLightIn, packedOverlayIn, red, green, blue, alpha,
+                bodyView, bodyInv, fp$boxIndex++, fp$roundness, fp$cleavage);
         ci.cancel();
     }
 

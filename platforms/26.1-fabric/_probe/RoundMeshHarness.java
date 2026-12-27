@@ -33,8 +33,8 @@ public class RoundMeshHarness {
         check("nonempty-mesh", mesh.quadCount > 0 && mesh.data.length == mesh.quadCount * 32,
                 "quads=" + mesh.quadCount + " floats=" + mesh.data.length);
         //4x5x3 faces subdivided by GEOMETRIC edge length (not UV size): E(5x3)=15,
-        //W(5x3)=15, D(4x3)=12, U(4x3)=12, N(4x5)=20 -> 74 quads
-        check("quad-count-matches-faces", mesh.quadCount == 74, "quads=" + mesh.quadCount + " expected 74");
+        //W(5x3)=15, D(4x3)=12, U(4x3)=12, N + mirrored rear (4x5 each)=40 -> 94 quads
+        check("quad-count-matches-faces", mesh.quadCount == 94, "quads=" + mesh.quadCount + " expected 94");
         check("cache-stable", RoundBreastMesh.of(box, 0.85F, true) == mesh, "cache returned a fresh mesh");
         check("cache-invalidates", RoundBreastMesh.of(box, 0.5F, true) != mesh, "roundness change kept stale mesh");
 

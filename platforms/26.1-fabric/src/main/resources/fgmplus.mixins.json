@@ -16,6 +16,8 @@
 		"BaseWildfireScreenAccessor",
 		"BreastModelMixin",
 		"FgmPlusRenderStateMixin",
+		"ArmorFitMixin",
+		"ArmorUvMixin",
 		"GenderLayerMixin",
 		"PackRepositoryMixin",
 		"WardrobeBrowserScreenMixin",

@@ -14,7 +14,10 @@
   ],
   "client": [
     "BaseWildfireScreenAccessor",
+    "ArmorFitMixin",
+    "ArmorUvMixin",
     "GenderLayerMixin",
+    "EpicFightLayerMixin",
     "WardrobeBrowserScreenMixin",
     "WildfireEventHandlerMixin"
   ]

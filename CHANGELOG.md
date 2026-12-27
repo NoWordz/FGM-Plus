@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.8.0
+
+**修复**
+
+- 补齐平面和圆形模型、外层皮肤及护甲的背面，修复部分角度下模型缺面和铁胸甲上沿露出皮肤的问题。
+- 修复 Forge 1.20.1 和 NeoForge 1.21.1 在 Epic Fight 战斗模式下的造型显示。
+- 修复 NeoForge 1.21.1 独立服务器无法同步造型的问题。
+- 修复 Fabric 26.1–26.1.2 和 26.2 在修改造型后其他玩家看不到变化的问题。
+
+----
+
+**Fixed**
+
+- Closed gaps at the back of flat and rounded models, including outer skin and armor layers. Fixed skin showing through the top edge of iron chestplates.
+- Fixed custom shapes in Epic Fight combat mode on Forge 1.20.1 and NeoForge 1.21.1.
+- Restored shape synchronization on NeoForge 1.21.1 dedicated servers.
+- Fixed an issue where other players could miss shape changes on Fabric 26.1–26.1.2 and 26.2.
+
 ## v1.7.0
 
 **新增**
@@ -402,9 +420,12 @@
 
 ----
 
-**Added**
+**Notes**
 
 - First standalone release of Bust Scale, rewritten from Rinko1231's Female Plastic Surgery (upstream unmaintained) on its Forge 1.20.1 version; modid `bustscale`, config file `bustscale-common.toml`.
+
+**Added**
+
 - Axis-split real scaling: bust sizes above the vanilla cap (0.8) now apply a true scale to the breast model (pivoted on the chest-contact corner), freezing the base mod's two fake positional offsets (depth sink and hang shift)
 - Depth (front/back) and height scale fully; width stays fixed by default (each breast already spans the full half-torso width, so sideways growth overflows the silhouette)
 - `Real Bust Scale` config: `bustScaleGain` (default 1.0), `bustScaleMax` (default 3.0), `bustWidthScaleGain` (default 0)

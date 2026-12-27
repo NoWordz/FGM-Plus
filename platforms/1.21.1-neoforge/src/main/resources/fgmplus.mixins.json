@@ -16,7 +16,10 @@
   "client": [
     "AgeableListModelAccessor",
     "BaseWildfireScreenAccessor",
+    "ArmorFitMixin",
+    "ArmorUvMixin",
     "GenderLayerMixin",
+    "EpicFightLayerMixin",
     "WardrobeBrowserScreenMixin",
     "WildfireEventHandlerMixin",
     "WildfireSyncClientMixin"

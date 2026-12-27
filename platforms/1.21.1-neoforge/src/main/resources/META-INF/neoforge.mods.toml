@@ -27,18 +27,18 @@ displayTest = "IGNORE_SERVER_VERSION"
     type = "required"
     versionRange = "[21.0.82-beta,)"
     ordering = "NONE"
-    side = "CLIENT"
+    side = "BOTH"
 
 [[dependencies.fgmplus]]
     modId = "minecraft"
     type = "required"
     versionRange = "[1.21,1.22)"
     ordering = "NONE"
-    side = "CLIENT"
+    side = "BOTH"
 
 [[dependencies.fgmplus]]
     modId = "wildfire_gender"
     type = "required"
     versionRange = "[3.2,3.3)"
     ordering = "AFTER"
-    side = "CLIENT"
+    side = "BOTH"

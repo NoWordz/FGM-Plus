@@ -191,15 +191,25 @@ public abstract class BreastModelMixin {
 			ci.cancel();
 			return;
 		}
-		for(WildfireModelRenderer.TexturedQuad quad : this.model.quads) {
+		var faces = this.model.quads;
+		int front = -1;
+		float rearZ = Float.NEGATIVE_INFINITY;
+		for(int face = 0; face < faces.length || (face == faces.length && front >= 0); face++) {
+			boolean rear = face == faces.length;
+			var quad = faces[rear ? front : face];
 			//UVLayout can leave null slots for disabled faces; the mesh branch filters
 			//them, so the flat branch must too (upstream renderBox would NPE here)
 			if(quad == null || (quad.uvs[0] == 0.0F && quad.uvs[1] == 0.0F && quad.uvs[2] == 0.0F && quad.uvs[3] == 0.0F)) {
 				continue;
 			}
-			Vector3f normal = new Vector3f(quad.normal.x(), quad.normal.y(), quad.normal.z()).mul(normalMat);
-			for(WildfireModelRenderer.PositionTextureVertex vertex : quad.vertexPositions) {
-				Vector4f viewPos = new Vector4f(vertex.x() / 16.0F, vertex.y() / 16.0F, vertex.z() / 16.0F, 1.0F).mul(pose);
+			if(!rear) {
+				if(quad.normal.z() < 0) front = face;
+				for(var point : quad.vertexPositions) rearZ = Math.max(rearZ, point.z());
+			}
+			Vector3f normal = new Vector3f(quad.normal.x(), quad.normal.y(), rear ? 1.0F : quad.normal.z()).mul(normalMat);
+			for(int corner = 0; corner < 4; corner++) {
+				var vertex = quad.vertexPositions[rear ? 3 - corner : corner];
+				Vector4f viewPos = new Vector4f(vertex.x() / 16.0F, vertex.y() / 16.0F, (rear ? rearZ : vertex.z()) / 16.0F, 1.0F).mul(pose);
 				Vector3f body = window.inv().transformPosition(new Vector3f(viewPos.x(), viewPos.y(), viewPos.z()));
 				if(body.z > planeZ) {
 					float d = body.z - planeZ;

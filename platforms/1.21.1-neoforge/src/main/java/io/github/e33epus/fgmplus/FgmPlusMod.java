@@ -3,7 +3,6 @@ package io.github.e33epus.fgmplus;
 import com.mojang.logging.LogUtils;
 import io.github.e33epus.fgmplus.config.FgmPlusConfig;
 import io.github.e33epus.fgmplus.net.ShapeSyncPayload;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -11,7 +10,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.slf4j.Logger;
 
 /**
- * Client-only entrypoint. The shape-sync payload is registered here on the mod
+ * Common entrypoint. The shape-sync payload is registered here on the mod
  * event bus, mirroring how FGM 3.2.2 registers its own packets
  * (WildfireHelper#registerMessages: RegisterPayloadHandlersEvent -> optional()
  * registrar). One playBidirectional registration covers both directions: on
@@ -19,7 +18,7 @@ import org.slf4j.Logger;
  * UnsupportedOperationException ("already registered" — hit in the first dev
  * smoke), so playToClient + playToServer on the same Type is not an option.
  */
-@Mod(value = FgmPlusMod.MODID, dist = Dist.CLIENT)
+@Mod(FgmPlusMod.MODID)
 public class FgmPlusMod {
 
     public static final String MODID = "fgmplus";

@@ -5,7 +5,7 @@ import io.github.e33epus.fgmplus.render.RoundBreastMesh;
  * Offline harness for RoundBreastMesh.of against a REAL FGM 3.1 BreastModelBox —
  * the exact 4x5x4 box GenderLayer's constructor builds (bytecode-verified args).
  * FGM 3.1 has no UVLayout and no degenerate-UV concept: its ModelBox.initQuads
- * fills all six faces. Runs on the classpath: build/classes + FGM deobf jar +
+ * fills five faces. Runs on the classpath: build/classes + FGM deobf jar +
  * forge-1.20.1-47.3.0_mapped_official_1.20.1.jar (Direction/Vec3i only) + slf4j.
  * Exit code 0 = all assertions passed.
  */
@@ -32,7 +32,7 @@ public class RoundMeshHarness {
         //NO back face (+z / SOUTH), it sits open against the torso. No null slots, no
         //degenerate-UV concept (the mesh keeps only a defensive null skip)
         int faces = 0;
-        int expectedQuads = 0;
+        int expectedQuads = 20; // 4x5 rear cap
         for(WildfireModelRenderer.TexturedQuad q : box.quads) {
             if(q == null) continue;
             faces++;

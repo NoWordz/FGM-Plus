@@ -330,16 +330,26 @@ public abstract class GenderLayerMixin {
             ci.cancel();
             return;
         }
-        for (WildfireModelRenderer.TexturedQuad quad : model.quads) {
+        var faces = model.quads;
+        int front = -1;
+        float rearZ = Float.NEGATIVE_INFINITY;
+        for(int face = 0; face < faces.length || (face == faces.length && front >= 0); face++) {
+            boolean rear = face == faces.length;
+            var quad = faces[rear ? front : face];
             if (quad == null) {
                 continue;
             }
-            Vector3f normal = new Vector3f(quad.normal.x, quad.normal.y, quad.normal.z).mul(normalMat);
+            if(!rear) {
+                if(quad.normal.z < 0) front = face;
+                for(var point : quad.vertexPositions) rearZ = Math.max(rearZ, point.z());
+            }
+            Vector3f normal = new Vector3f(quad.normal.x, quad.normal.y, rear ? 1.0F : quad.normal.z).mul(normalMat);
             float nx = normal.x, ny = normal.y, nz = normal.z;
-            for (WildfireModelRenderer.PositionTextureVertex vertex : quad.vertexPositions) {
+            for(int corner = 0; corner < 4; corner++) {
+                var vertex = quad.vertexPositions[rear ? 3 - corner : corner];
                 float lx = vertex.x() / 16.0F;
                 float ly = vertex.y() / 16.0F;
-                float lz = vertex.z() / 16.0F;
+                float lz = (rear ? rearZ : vertex.z()) / 16.0F;
                 Vector4f viewPos = new Vector4f(lx, ly, lz, 1.0F).mul(pose);
                 Vector3f body = bodyInv.transformPosition(new Vector3f(viewPos.x(), viewPos.y(), viewPos.z()));
                 if (body.z > planeZ) {
