@@ -1,0 +1,89 @@
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: plan
+        run: |
+          python tools/verify_targets.py
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then test "v$(sed -n 's/^mod_version=//p' gradle.properties)" = "$GITHUB_REF_NAME"; fi
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from tools.publish_curseforge import targets
+          print("targets="+json.dumps([dict(key=k,java=v["java"]) for k,v in targets().items()]))
+          PY
+  build:
+    needs: matrix
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.targets) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: ${{ matrix.key == '1.20.1-forge' && '8.8' || '' }}
+      - working-directory: platforms/${{ matrix.key }}
+        run: |
+          if [[ "${{ matrix.key }}" == 1.20.1-forge ]]; then
+            gradle build --no-daemon
+          else
+            sed -i 's|mirrors.cloud.tencent.com/gradle/|services.gradle.org/distributions/|' gradle/wrapper/gradle-wrapper.properties
+            bash gradlew build --no-daemon
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jar-${{ matrix.key }}
+          path: platforms/${{ matrix.key }}/build/libs/fgmplus-*-v*.jar
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: jar-*
+          merge-multiple: true
+          path: jars
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import os
+          from tools.publish_curseforge import Path, targets, metadata, store_changelog
+          tag = os.environ["GITHUB_REF_NAME"]
+          notes = Path("RELEASE_NOTES.md").read_text().split("## "+tag+"\n",1)[1].split("\n## ",1)[0].strip()
+          Path("notes.md").write_text(notes)
+          for spec in targets().values():
+              path = Path("jars") / f"fgmplus-{spec['loader']}-{spec['minecraft']}-{tag}.jar"
+              metadata(path, spec, tag, store_changelog(notes))
+          PY
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "FGM Plus ${GITHUB_REF_NAME#v}" -F notes.md jars/*.jar
+  curseforge:
+    needs: release
+    uses: ./.github/workflows/curseforge-publish.yml
+    with:
+      tag: ${{ github.ref_name }}
+      dry_run: false
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

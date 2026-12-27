@@ -1,0 +1,67 @@
+name: Publish CurseForge
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+      dry_run:
+        type: boolean
+        default: true
+      target:
+        type: string
+        default: all
+      resume_run_id:
+        description: Previous run containing a submission receipt
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      dry_run:
+        type: boolean
+        default: true
+    secrets:
+      CURSEFORGE_TOKEN:
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: curseforge-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        if: inputs.resume_run_id || github.run_attempt > 1
+        with:
+          name: curseforge-submissions
+          path: ${{ runner.temp }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_attempt > 1 && github.run_id || inputs.resume_run_id }}
+      - name: Verify release and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURSEFORGE_TOKEN: ${{ !inputs.dry_run && secrets.CURSEFORGE_TOKEN || '' }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.target }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RECEIPT: ${{ runner.temp }}/curseforge-submissions.json
+        run: python tools/publish_curseforge.py
+      - uses: actions/upload-artifact@v7
+        if: always() && !inputs.dry_run
+        with:
+          name: curseforge-submissions
+          path: ${{ runner.temp }}/curseforge-submissions.json
+          overwrite: true
+          if-no-files-found: warn
